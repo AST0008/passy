@@ -7,6 +7,7 @@
 #define MAX_PASSWORD_SIZE 128
 
 int currentEntryCount = 0;
+char validationString[6] = "VALID";
 
 typedef struct Entry
 {
@@ -24,33 +25,68 @@ char menu[5][100] = {
     "4. Delete a entry",
     "5. Save and quit"};
 
-void saveEntry(Entry *entries, int currentEntryCount)
+void toggleEncryption(Entry *entries, int currentEntryCount, char *key)
 {
 
+    for (int i = 0; i < currentEntryCount; i++)
+    {
+        for (int j = 0; j < strlen(entries[i].service); j++)
+        {
+            entries[i].service[j] ^= key[j % strlen(key)];
+        }
+
+        for (int j = 0; j < strlen(entries[i].username); j++)
+        {
+
+            entries[i].username[j] ^= key[j % strlen(key)];
+        }
+        for (int j = 0; j < strlen(entries[i].password); j++)
+        {
+            entries[i].password[j] ^= key[j % strlen(key)];
+        }
+    }
+}
+
+void saveEntry(Entry *entries, int currentEntryCount, char *key)
+{
+
+    // toggleEncryption(entries, currentEntryCount, key);
     FILE *fptr;
 
     fptr = fopen("vault.dat", "wb");
+    toggleEncryption(entries, currentEntryCount, key);
     fwrite(&currentEntryCount, sizeof(int), 1, fptr);
     fwrite(entries, sizeof(Entry), currentEntryCount, fptr);
 
     fclose(fptr);
+
+    toggleEncryption(entries, currentEntryCount, key);
+
+    printf("Vault saved successfully!\n");
 }
 
-void loadEntry()
+int loadEntry(char *key)
 {
     FILE *fptr;
     fptr = fopen("vault.dat", "rb");
 
     if (!fptr)
-        return;
+    {
+        printf("No existing vault found. Starting a new vault.\n");
+        return 0;
+    }
 
     fread(&currentEntryCount, sizeof(int), 1, fptr);
     fread(entries, sizeof(Entry), currentEntryCount, fptr);
-
     fclose(fptr);
+
+    // 2. Now that data is in RAM, unscramble it using the key provided
+    toggleEncryption(entries, currentEntryCount, key);
+
+    return 1; // Success
 }
 
-void addEntry()
+void addEntry(char *key)
 {
 
     if (currentEntryCount >= MAX_ENTRIES)
@@ -78,7 +114,7 @@ void addEntry()
     scanf(" %c", &c);
 
     if (c == 'Y' || c == 'y')
-        saveEntry(entries, currentEntryCount);
+        saveEntry(entries, currentEntryCount, key);
 
     return;
 }
@@ -122,7 +158,7 @@ void viewEntry()
     return;
 }
 
-void deleteEntry()
+void deleteEntry(char *key)
 {
 
     if (currentEntryCount == 0)
@@ -143,14 +179,20 @@ void deleteEntry()
         entries[i] = entries[i + 1];
 
     currentEntryCount--; // Decrease the total count
-    saveEntry(entries, currentEntryCount);
+    saveEntry(entries, currentEntryCount, key);
     printf("Service: %s deleted\n", entries[temp].service);
 }
 
 int main()
 {
+    char masterKey[100];
 
-    loadEntry();
+    printf("--- PASSWORD MANAGER ---\n");
+    printf("Enter Master Key to unlock: ");
+    scanf("%s", masterKey);
+
+    // Pass the key to load
+    loadEntry(masterKey);
     int running = 1;
 
     while (running)
@@ -166,7 +208,7 @@ int main()
         switch (input)
         {
         case 1:
-            addEntry();
+            addEntry(masterKey);
             break;
         case 2:
             listEntries();
@@ -175,15 +217,15 @@ int main()
             viewEntry();
             break;
         case 4:
-            deleteEntry();
+            deleteEntry(masterKey);
             break;
         case 5:
-            saveEntry(entries, currentEntryCount);
+            saveEntry(entries, currentEntryCount, masterKey);
             printf("Exiting the program\n");
             running = 0;
             break;
         default:
-            saveEntry(entries, currentEntryCount);
+            saveEntry(entries, currentEntryCount, masterKey);
             printf("Invalid option\n");
             running = 0;
             printf("Crash Exiting the program\n");
