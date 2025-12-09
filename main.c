@@ -6,8 +6,6 @@
 #define ENTRY_SIZE 100
 #define MAX_PASSWORD_SIZE 128
 
-
-
 int currentEntryCount = 0;
 
 typedef struct Entry
@@ -61,7 +59,10 @@ void addEntry()
         return;
     }
     printf("Service: ");
-    scanf("%s", entries[currentEntryCount].service);
+    // scanf("%s", entries[currentEntryCount].service);
+    getchar();
+    fgets(entries[currentEntryCount].service, ENTRY_SIZE, stdin);
+    entries[currentEntryCount].service[strcspn(entries[currentEntryCount].service, "\n")] = 0; // remove the extra new line character
 
     printf("Username: ");
     scanf("%s", entries[currentEntryCount].username);
@@ -150,32 +151,45 @@ int main()
 {
 
     loadEntry();
-    for (int i = 0; i < 5; i++)
-        printf("%s\n", menu[i]);
+    int running = 1;
 
-    int input;
-    scanf("%d", &input);
-
-    switch (input)
+    while (running)
     {
-    case 1:
-        addEntry();
-        break;
-    case 2:
-        listEntries();
-        break;
-    case 3:
-        viewEntry();
-        break;
-    case 4:
-        deleteEntry();
-        break;
-    case 5:
-        saveEntry(entries, currentEntryCount);
-        break;
-    default:
-        printf("Invalid option\n");
-        break;
+
+        printf("--------**** PASSY IS HERE **** ---------\n\n");
+        for (int i = 0; i < 5; i++)
+            printf("%s\n", menu[i]);
+
+        int input;
+        printf("Select an option: ");
+        scanf("%d", &input);
+        switch (input)
+        {
+        case 1:
+            addEntry();
+            break;
+        case 2:
+            listEntries();
+            break;
+        case 3:
+            viewEntry();
+            break;
+        case 4:
+            deleteEntry();
+            break;
+        case 5:
+            saveEntry(entries, currentEntryCount);
+            printf("Exiting the program\n");
+            running = 0;
+            break;
+        default:
+            saveEntry(entries, currentEntryCount);
+            printf("Invalid option\n");
+            running = 0;
+            printf("Crash Exiting the program\n");
+            break;
+        }
     }
+
     return 0;
 }
