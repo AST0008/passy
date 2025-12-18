@@ -282,6 +282,57 @@ void editEntry(char *key)
     printf("Entry updated successfully\n");
 }
 
+void copyToClipboard(const char *text)
+{
+    // Platform-specific clipboard copy can be implemented here
+
+    FILE *pipe = popen("xclip -selection clipboard", "w");
+    if (pipe == NULL)
+    {
+        printf(COLOR_RED "Error: Could not find 'xclip'. Please install it: sudo apt install xclip\n" COLOR_RESET);
+        return;
+    }
+
+
+    fprintf(pipe, "%s", text);
+    pclose(pipe);
+
+    printf("Copied to clipboard: %s\n", text);
+}
+
+
+
+void copyPasswordToClipboard()
+{
+    printHeader("COPY PASSWORD TO CLIPBOARD");
+
+    if (currentEntryCount == 0)
+    {
+        printf(COLOR_YELLOW "No entries to copy.\n" COLOR_RESET);
+        return;
+    }
+
+    for (int i = 0; i < currentEntryCount; i++)
+        printf("%d - %s \n", i + 1, entries[i].service);
+
+    printf("\nEnter ID to copy password: ");
+    int temp;
+    scanf("%d", &temp);
+    temp--;
+
+    if (temp < 0 || temp >= currentEntryCount)
+    {
+        printf(COLOR_RED "Invalid Entry ID.\n" COLOR_RESET);
+        return;
+    }
+
+    copyToClipboard(entries[temp].password);
+}
+
+
+
+
+
 int main()
 {
     char masterKey[100];
